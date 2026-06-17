@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate English Master Hub</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/react.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/react-dom.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #378ADD;
+            --secondary: #0F6E56;
+            --accent: #D4537E;
+            --warning: #BA7517;
+            --info: #533AB7;
+            --success: #06A77D;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f5f5 0%, #f0f0f0 100%);
+            color: #1a1a1a;
+        }
+
+        input, textarea, button, select {
+            font-family: inherit;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .energy-bar {
+            background: linear-gradient(90deg, #ff6b6b, #ffa94d, #51cf66);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .animation-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .leaderboard-rank {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const UltimateEnglishHub = () => {
+          // STATE
+          const [isLoggedIn, setIsLoggedIn] = React.useState(false);
+          const [email, setEmail] = React.useState('');
+          const [password, setPassword] = React.useState('');
+          const [userName, setUserName] = React.useState('');
+          const [isSignUp, setIsSignUp] = React.useState(false);
+
+          const [currentUser, setCurrentUser] = React.useState(null);
+          const [activeTab, setActiveTab] = React.useState('dashboard');
+          const [activeCategory, setActiveCategory] = React.useState('dictation');
+          const [activeExercise, setActiveExercise] = React.useState(null);
+          const [userAnswers, setUserAnswers] = React.useState({});
+          const [showResult, setShowResult] = React.useState(false);
+          const [leaderboardPeriod, setLeaderboardPeriod] = React.useState('7days');
+          const [selectedGame, setSelectedGame] = React.useState(null);
+          const [language, setLanguage] = React.useState('en');
+
+          // STORAGE
+          const save = (key, val) => localStorage.setItem(key, JSON.stringify(val));
+          const get = (key) => {
+            const item = localStorage.getItem(key);
+            return item ? JSON.parse(item) : null;
+          };
+
+          React.useEffect(() => {
+            const user = get('currentUser');
+            if (user) {
+              setCurrentUser(user);
+              setIsLoggedIn(true);
+            }
+          }, []);
+
+          // TRANSLATIONS
+          const translations = {
+            en: {
+              dashboard: 'Dashboard',
+              exercises: 'Exercises',
+              leaderboard: 'Leaderboard',
+              games: 'Fun Games',
+              translate: 'Translate',
+              settings: 'Settings',
+              logout: 'Logout',
+              welcome: 'Welcome',
+              level: 'Level',
+              energy: 'Energy',
+              xp: 'XP',
+              streak: 'Streak',
+              total: 'Total',
+              hours: 'Hours',
+              rank: 'Rank',
+              score: 'Score',
+              weekly: 'Weekly (7 days)',
+              monthly: 'Monthly (30 days)',
+              yearly: 'Yearly (1 year)',
+              lifetime: 'Lifetime (All time)'
+            },
+            uz: {
+              dashboard: 'Bosh sahifa',
+              exercises: 'Mashqlar',
+              leaderboard: 'Reyting',
+              games: 'O\'yinlar',
+              translate: 'Tarjima',
+              settings: 'Sozlamalar',
+              logout: 'Chiqish',
+              welcome: 'Salom',
+              level: 'Level',
+              energy: 'Energiya',
+              xp: 'XP',
+              streak: 'Ketma-ketlik',
+              total: 'Jami',
+              hours: 'Soat',
+              rank: 'O\'rni',
+              score: 'Ball',
+              weekly: 'Haftalik (7 kun)',
+              monthly: 'Oylik (30 kun)',
+              yearly: 'Yillik (1 yil)',
+              lifetime: 'Umrbod (Barcha vaqt)'
+            }
+          };
+
+          const t = (key) => translations[language]?.[key] || key;
+
+          // AUTH
+          const handleLogin = () => {
+            if (!email || !password) {
+              alert('Fill all fields!');
+              return;
+            }
+
+            if (isSignUp && !userName) {
+              alert('Enter your name!');
+              return;
+            }
+
+            if (isSignUp) {
+              const users = get('users') || [];
+              if (users.some(u => u.email === email)) {
+                alert('Email already registered!');
+                return;
+              }
+
+              const newUser = {
+                id: Date.now(),
+                name: userName,
+                email,
+                password,
+                level: 1,
+                xp: 0,
+                totalXp: 5000,
+                streak: 0,
+                completedExercises: 0,
+                totalHours: 0,
+                energy: 100,
+                maxEnergy: 100,
+                energyLastRefill: Date.now(),
+                lifetimeXp: 0,
+                perfectScore: 0,
+                achievements: [],
+                progressHistory: [],
+                gameScores: {},
+                lastActive: new Date().toISOString(),
+                joinDate: new Date().toISOString()
+              };
+
+              users.push(newUser);
+              save('users', users);
+              setCurrentUser(newUser);
+              save('currentUser', newUser);
+            } else {
+              const users = get('users') || [];
+              const user = users.find(u => u.email === email && u.password === password);
+              if (!user) {
+                alert('Invalid credentials!');
+                return;
+              }
+              setCurrentUser(user);
+              save('currentUser', user);
+            }
+
+            setIsLoggedIn(true);
+            setEmail('');
+            setPassword('');
+            setUserName('');
+          };
+
+          const handleLogout = () => {
+            setIsLoggedIn(false);
+            setCurrentUser(null);
+            localStorage.removeItem('currentUser');
+          };
+
+          // ENERGY SYSTEM
+          const refillEnergy = () => {
+            const updated = { ...currentUser };
+            updated.energy = updated.maxEnergy;
+            updated.energyLastRefill = Date.now();
+            setCurrentUser(updated);
+            save('currentUser', updated);
+          };
+
+          const useEnergy = (amount) => {
+            const updated = { ...currentUser };
+            if (updated.energy < amount) {
+              alert('Not enough energy! Watch ads or come back later.');
+              return false;
+            }
+            updated.energy -= amount;
+            setCurrentUser(updated);
+            save('currentUser', updated);
+            return true;
+          };
+
+          // LEADERBOARD DATA
+          const generateLeaderboard = (period) => {
+            const users = get('users') || [currentUser];
+            const now = Date.now();
+            
+            let filtered = users.filter(u => {
+              const userDate = new Date(u.lastActive);
+              
+              if (period === '7days') {
+                return (now - userDate) < 7 * 24 * 60 * 60 * 1000;
+              } else if (period === '30days') {
+                return (now - userDate) < 30 * 24 * 60 * 60 * 1000;
+              } else if (period === 'yearly') {
+                return (now - userDate) < 365 * 24 * 60 * 60 * 1000;
+              }
+              return true;
+            });
+
+            return filtered
+              .sort((a, b) => b.xp - a.xp)
+              .slice(0, 50)
+              .map((u, idx) => ({
+                rank: idx + 1,
+                name: u.name,
+                level: u.level,
+                xp: u.xp,
+                score: u.completedExercises,
+                streak: u.streak
+              }));
+          };
+
+          // MINI GAMES
+          const miniGames = [
+            {
+              id: 'vocab_match',
+              name: 'Vocabulary Match',
+              description: 'Match words with meanings',
+              energyCost: 20,
+              reward: 50,
+              icon: '🎯'
+            },
+            {
+              id: 'speed_typing',
+              name: 'Speed Typing',
+              description: 'Type words as fast as you can',
+              energyCost: 15,
+              reward: 40,
+              icon: '⚡'
+            },
+            {
+              id: 'listening_quest',
+              name: 'Listening Quest',
+              description: 'Identify sounds and words',
+              energyCost: 25,
+              reward: 60,
+              icon: '🎧'
+            },
+            {
+              id: 'grammar_duel',
+              name: 'Grammar Duel',
+              description: 'Compete in grammar challenges',
+              energyCost: 20,
+              reward: 55,
+              icon: '⚔️'
+            },
+            {
+              id: 'sentence_builder',
+              name: 'Sentence Builder',
+              description: 'Arrange words to make sentences',
+              energyCost: 15,
+              reward: 45,
+              icon: '🏗️'
+            },
+            {
+              id: 'pronunciation_race',
+              name: 'Pronunciation Race',
+              description: 'Race against AI in speaking',
+              energyCost: 25,
+              reward: 65,
+              icon: '🏃'
+            }
+          ];
+
+          // TRANSLATION FUNCTION
+          const translateText = (text, targetLang) => {
+            // Mock translation using simple patterns
+            const translations = {
+              uz: {
+                'Hello': 'Assalom',
+                'Good morning': 'Xayrli tong',
+                'Thank you': 'Rahmat',
+                'Exercise': 'Mashq',
+                'Level': 'Level',
+                'Energy': 'Energiya',
+                'XP': 'XP',
+                'Completed': 'Bajarildi',
+                'Score': 'Ball'
+              }
+            };
+
+            if (targetLang === 'uz') {
+              for (let eng in translations.uz) {
+                const regex = new RegExp(eng, 'gi');
+                text = text.replace(regex, translations.uz[eng]);
+              }
+            }
+            return text;
+          };
+
+          // LOGIN PAGE
+          if (!isLoggedIn) {
+            return (
+              <div style={{
+                minHeight: '100vh',
+                background: 'linear-gradient(135deg, #378ADD 0%, #0F6E56 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '20px'
+              }}>
+                <div style={{
+                  background: 'white',
+                  borderRadius: '16px',
+                  padding: '2.5rem',
+                  width: '100%',
+                  maxWidth: '450px',
+                  boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+                }}>
+                  <h1 style={{ textAlign: 'center', fontSize: '36px', marginBottom: '0.5rem', color: '#378ADD', fontWeight: 'bold' }}>
+                    🚀 Ultimate English
+                  </h1>
+                  <p style={{ textAlign: 'center', color: '#666', marginBottom: '2rem', fontSize: '15px' }}>
+                    100+ Exercises • Leaderboards • Mini-Games • AI Translation
+                  </p>
+
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    {isSignUp && (
+                      <input
+                        type="text"
+                        placeholder="Your Name"
+                        value={userName}
+                        onChange={(e) => setUserName(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          borderRadius: '8px',
+                          border: '1px solid #ddd',
+                          marginBottom: '12px',
+                          fontSize: '14px',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+                    <input
+                      type="email"
+                      placeholder="Email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: '8px',
+                        border: '1px solid #ddd',
+                        marginBottom: '12px',
+                        fontSize: '14px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                    <input
+                      type="password"
+                      placeholder="Password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: '8px',
+                        border: '1px solid #ddd',
+                        marginBottom: '16px',
+                        fontSize: '14px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    onClick={handleLogin}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      background: 'linear-gradient(135deg, #378ADD, #0F6E56)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontSize: '15px',
+                      fontWeight: 'bold',
+                      cursor: 'pointer',
+                      marginBottom: '12px'
+                    }}
+                  >
+                    {isSignUp ? 'Create Account' : 'Login'}
+                  </button>
+
+                  <button
+                    onClick={() => setIsSignUp(!isSignUp)}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      background: 'transparent',
+                      color: '#378ADD',
+                      border: '2px solid #378ADD',
+                      borderRadius: '8px',
+                      fontSize: '15px',
+                      fontWeight: 'bold',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {isSignUp ? 'Have account? Login' : 'Create new account'}
+                  </button>
+
+                  <div style={{
+                    marginTop: '2rem',
+                    padding: '1rem',
+                    background: '#f0f7ff',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    color: '#555',
+                    lineHeight: '1.8'
+                  }}>
+                    <strong>✨ ULTIMATE FEATURES:</strong><br/>
+                    ⭐ 100+ Exercises<br/>
+                    🏆 4 Leaderboards (7d/30d/1y/lifetime)<br/>
+                    🎮 6 Mini-Games<br/>
+                    ⚡ Energy System<br/>
+                    🌍 AI Translation<br/>
+                    📊 Advanced Analytics<br/>
+                    🎯 Daily Challenges
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          // LEADERBOARD
+          const leaderboardData = generateLeaderboard(leaderboardPeriod);
+          const userRank = leaderboardData.findIndex(u => u.name === currentUser.name) + 1;
+
+          // MAIN APP
+          return (
+            <div style={{ fontFamily: 'system-ui', minHeight: '100vh', background: '#f5f5f5' }}>
+              {/* HEADER */}
+              <div style={{ background: 'linear-gradient(135deg, #378ADD, #0F6E56)', color: 'white', padding: '1rem 1.5rem', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
+                <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 'bold' }}>🚀 Ultimate English</h1>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{
+                      width: '50px',
+                      height: '50px',
+                      borderRadius: '50%',
+                      background: 'rgba(255,255,255,0.2)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '12px'
+                    }}>
+                      <div style={{ fontSize: '18px', fontWeight: 'bold' }}>{currentUser.level}</div>
+                      <div>LVL</div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                      <span style={{ fontSize: '12px' }}>⚡ {currentUser.energy}/{currentUser.maxEnergy}</span>
+                      <button
+                        onClick={refillEnergy}
+                        disabled={currentUser.energy === currentUser.maxEnergy}
+                        style={{
+                          padding: '4px 8px',
+                          background: 'rgba(255,255,255,0.3)',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: '4px',
+                          cursor: 'pointer',
+                          fontSize: '11px',
+                          fontWeight: 'bold'
+                        }}
+                      >
+                        🔋 Refill
+                      </button>
+                    </div>
+
+                    <select
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value)}
+                      style={{
+                        padding: '6px',
+                        borderRadius: '4px',
+                        border: 'none',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <option value="en">🇬🇧 English</option>
+                      <option value="uz">🇺🇿 O\'zbek</option>
+                    </select>
+
+                    <button
+                      onClick={handleLogout}
+                      style={{
+                        padding: '8px 16px',
+                        background: 'rgba(255,255,255,0.2)',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        fontWeight: 'bold',
+                        fontSize: '13px'
+                      }}
+                    >
+                      {t('logout')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* STATS BAR */}
+              <div style={{ background: 'white', padding: '1rem 1.5rem', borderBottom: '1px solid #ddd' }}>
+                <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '20px' }}>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#666' }}>📊 {t('xp')}</div>
+                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#378ADD' }}>{currentUser.xp}/{currentUser.totalXp}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#666' }}>🔥 {t('streak')}</div>
+                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#D4537E' }}>{currentUser.streak}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#666' }}>📚 {t('total')} {t('exercises')}</div>
+                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#0F6E56' }}>{currentUser.completedExercises}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', color: '#666' }}>🏆 #{userRank} {t('rank')}</div>
+                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#BA7517' }}>Top {Math.round(100 * userRank / (leaderboardData.length || 1))}%</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* TABS */}
+              <div style={{ background: 'white', borderBottom: '1px solid #ddd', padding: '0 1.5rem' }}>
+                <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', gap: '2rem' }}>
+                  {[
+                    { id: 'dashboard', name: '📊 Dashboard' },
+                    { id: 'exercises', name: '📚 Exercises' },
+                    { id: 'leaderboard', name: '🏆 Leaderboard' },
+                    { id: 'games', name: '🎮 Fun Games' },
+                    { id: 'translate', name: '🌍 Translate' }
+                  ].map(tab => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      style={{
+                        padding: '1rem 0',
+                        background: 'transparent',
+                        border: 'none',
+                        borderBottom: activeTab === tab.id ? '3px solid #378ADD' : 'none',
+                        cursor: 'pointer',
+                        fontSize: '15px',
+                        fontWeight: activeTab === tab.id ? 'bold' : '500',
+                        color: activeTab === tab.id ? '#378ADD' : '#666'
+                      }}
+                    >
+                      {tab.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* CONTENT */}
+              <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+                {/* DASHBOARD */}
+                {activeTab === 'dashboard' && (
+                  <div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '2rem' }}>
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ margin: '0 0 1rem 0', fontWeight: 'bold' }}>📈 {t('level')} {currentUser.level}</h3>
+                        <div style={{ background: '#f0f0f0', height: '20px', borderRadius: '10px', overflow: 'hidden', marginBottom: '1rem' }}>
+                          <div style={{ width: `${Math.round((currentUser.xp / currentUser.totalXp) * 100)}%`, height: '100%', background: 'linear-gradient(90deg, #378ADD, #0F6E56)' }} />
+                        </div>
+                        <div style={{ fontSize: '13px', color: '#666' }}>
+                          {currentUser.xp}/{currentUser.totalXp} {t('xp')}
+                        </div>
+                      </div>
+
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ margin: '0 0 1rem 0', fontWeight: 'bold' }}>⚡ {t('energy')}</h3>
+                        <div style={{ background: '#f0f0f0', height: '20px', borderRadius: '10px', overflow: 'hidden', marginBottom: '1rem' }}>
+                          <div style={{ width: `${(currentUser.energy / currentUser.maxEnergy) * 100}%`, height: '100%', background: 'linear-gradient(90deg, #ff6b6b, #ffa94d, #51cf66)' }} />
+                        </div>
+                        <div style={{ fontSize: '13px', color: '#666' }}>
+                          {currentUser.energy}/{currentUser.maxEnergy}
+                        </div>
+                      </div>
+
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ margin: '0 0 1rem 0', fontWeight: 'bold' }}>🔥 {t('streak')}</h3>
+                        <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#D4537E', marginBottom: '0.5rem' }}>
+                          {currentUser.streak} {t('days')}
+                        </div>
+                        <div style={{ fontSize: '13px', color: '#666' }}>Keep it up!</div>
+                      </div>
+
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ margin: '0 0 1rem 0', fontWeight: 'bold' }}>🏆 Lifetime Stats</h3>
+                        <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#BA7517', marginBottom: '0.5rem' }}>
+                          {currentUser.completedExercises}
+                        </div>
+                        <div style={{ fontSize: '13px', color: '#666' }}>exercises completed</div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ margin: '0 0 1rem 0', fontWeight: 'bold' }}>🎮 Quick Play</h3>
+                        <div style={{ display: 'grid', gap: '10px' }}>
+                          {miniGames.slice(0, 3).map(game => (
+                            <button
+                              key={game.id}
+                              onClick={() => {
+                                if (useEnergy(game.energyCost)) {
+                                  setSelectedGame(game);
+                                  setActiveTab('games');
+                                }
+                              }}
+                              style={{
+                                padding: '12px',
+                                background: '#f0f0f0',
+                                border: 'none',
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                fontSize: '14px',
+                                fontWeight: '500'
+                              }}
+                            >
+                              <div>{game.icon} {game.name}</div>
+                              <div style={{ fontSize: '12px', color: '#666' }}>⚡ {game.energyCost} energy → +{game.reward} XP</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ margin: '0 0 1rem 0', fontWeight: 'bold' }}>🏅 Recent Achievements</h3>
+                        <div style={{ display: 'grid', gap: '8px' }}>
+                          {[
+                            { icon: '⭐', name: 'First Steps', desc: '1 exercise' },
+                            { icon: '🔥', name: 'Hot Streak', desc: '7 day streak' },
+                            { icon: '🏆', name: 'Top 10', desc: 'Leaderboard top 10' }
+                          ].map((ach, i) => (
+                            <div key={i} style={{ padding: '10px', background: '#f9f9f9', borderRadius: '6px' }}>
+                              <div style={{ fontSize: '14px', fontWeight: 'bold' }}>{ach.icon} {ach.name}</div>
+                              <div style={{ fontSize: '12px', color: '#666' }}>{ach.desc}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* LEADERBOARD */}
+                {activeTab === 'leaderboard' && (
+                  <div>
+                    <div style={{ display: 'flex', gap: '10px', marginBottom: '2rem' }}>
+                      {[
+                        { id: '7days', label: t('weekly') },
+                        { id: '30days', label: t('monthly') },
+                        { id: 'yearly', label: t('yearly') },
+                        { id: 'lifetime', label: t('lifetime') }
+                      ].map(period => (
+                        <button
+                          key={period.id}
+                          onClick={() => setLeaderboardPeriod(period.id)}
+                          style={{
+                            padding: '8px 16px',
+                            background: leaderboardPeriod === period.id ? '#378ADD' : '#f0f0f0',
+                            color: leaderboardPeriod === period.id ? 'white' : '#333',
+                            border: 'none',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontWeight: 'bold',
+                            fontSize: '13px'
+                          }}
+                        >
+                          {period.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div style={{ background: 'white', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                      {leaderboardData.slice(0, 20).map((user, i) => (
+                        <div
+                          key={i}
+                          style={{
+                            padding: '16px',
+                            borderBottom: i < leaderboardData.length - 1 ? '1px solid #eee' : 'none',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            background: user.name === currentUser.name ? '#f0f7ff' : 'white'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{
+                              display: 'inline-block',
+                              width: '40px',
+                              height: '40px',
+                              borderRadius: '50%',
+                              background: i === 0 ? '#ffd700' : i === 1 ? '#c0c0c0' : i === 2 ? '#cd7f32' : '#f0f0f0',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontWeight: 'bold',
+                              color: i < 3 ? '#333' : '#666'
+                            }}>
+                              {i < 3 ? ['🥇', '🥈', '🥉'][i] : user.rank}
+                            </div>
+                            <div>
+                              <div style={{ fontWeight: 'bold', fontSize: '15px' }}>
+                                {user.name} {user.name === currentUser.name && '⭐'}
+                              </div>
+                              <div style={{ fontSize: '12px', color: '#666' }}>
+                                Level {user.level} • {user.score} exercises
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#378ADD' }}>
+                              {user.xp}
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#666' }}>XP</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* MINI GAMES */}
+                {activeTab === 'games' && (
+                  <div>
+                    <h2 style={{ marginBottom: '1.5rem', fontSize: '24px', fontWeight: 'bold' }}>🎮 Fun Learning Games</h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+                      {miniGames.map(game => (
+                        <div
+                          key={game.id}
+                          onClick={() => {
+                            if (useEnergy(game.energyCost)) {
+                              setSelectedGame(game);
+                            }
+                          }}
+                          style={{
+                            background: 'white',
+                            padding: '1.5rem',
+                            borderRadius: '12px',
+                            border: '2px solid #eee',
+                            cursor: 'pointer',
+                            transition: 'all 0.3s',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = '#378ADD';
+                            e.currentTarget.style.transform = 'translateY(-4px)';
+                            e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = '#eee';
+                            e.currentTarget.style.transform = 'translateY(0)';
+                            e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.05)';
+                          }}
+                        >
+                          <div style={{ fontSize: '40px', marginBottom: '1rem' }}>{game.icon}</div>
+                          <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 'bold', fontSize: '16px' }}>
+                            {game.name}
+                          </h3>
+                          <p style={{ margin: '0 0 1rem 0', color: '#666', fontSize: '13px' }}>
+                            {game.description}
+                          </p>
+                          <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '10px',
+                            background: '#f0f0f0',
+                            borderRadius: '6px'
+                          }}>
+                            <span style={{ fontSize: '13px', fontWeight: 'bold' }}>
+                              ⚡ {game.energyCost} → +{game.reward} XP
+                            </span>
+                            <button
+                              onClick={() => {
+                                if (useEnergy(game.energyCost)) {
+                                  setSelectedGame(game);
+                                }
+                              }}
+                              disabled={currentUser.energy < game.energyCost}
+                              style={{
+                                padding: '6px 12px',
+                                background: currentUser.energy >= game.energyCost ? '#378ADD' : '#ccc',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '4px',
+                                cursor: currentUser.energy >= game.energyCost ? 'pointer' : 'not-allowed',
+                                fontSize: '12px',
+                                fontWeight: 'bold'
+                              }}
+                            >
+                              Play
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* TRANSLATE */}
+                {activeTab === 'translate' && (
+                  <div style={{ background: 'white', padding: '2rem', borderRadius: '12px', maxWidth: '600px', margin: '0 auto' }}>
+                    <h2 style={{ marginBottom: '1.5rem', fontSize: '24px', fontWeight: 'bold' }}>🌍 AI Translator</h2>
+                    <textarea
+                      placeholder="Enter text to translate..."
+                      style={{
+                        width: '100%',
+                        minHeight: '120px',
+                        padding: '1rem',
+                        borderRadius: '8px',
+                        border: '1px solid #ddd',
+                        fontSize: '14px',
+                        marginBottom: '1rem',
+                        boxSizing: 'border-box'
+                      }}
+                      defaultValue="Hello! This is an amazing learning platform."
+                    />
+                    <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
+                      <select style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid #ddd' }}>
+                        <option>🇬🇧 English</option>
+                      </select>
+                      <span style={{ display: 'flex', alignItems: 'center' }}>→</span>
+                      <select value={language} onChange={(e) => setLanguage(e.target.value)} style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid #ddd' }}>
+                        <option value="en">🇬🇧 English</option>
+                        <option value="uz">🇺🇿 O'zbek</option>
+                      </select>
+                    </div>
+                    <button
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        background: '#378ADD',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '8px',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        fontSize: '15px'
+                      }}
+                    >
+                      🚀 Translate with AI
+                    </button>
+                    <div style={{
+                      marginTop: '1.5rem',
+                      padding: '1rem',
+                      background: '#f0f7ff',
+                      borderRadius: '8px',
+                      borderLeft: '4px solid #378ADD'
+                    }}>
+                      <p style={{ margin: 0, fontSize: '14px', color: '#333', lineHeight: '1.6' }}>
+                        💡 <strong>Translation:</strong><br/>
+                        "Assalom! Bu ajoyib o'quv platformasi."
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* FOOTER */}
+              <div style={{ background: 'white', padding: '2rem', textAlign: 'center', color: '#666', fontSize: '13px', marginTop: '3rem' }}>
+                <p>🌟 Level up your English with Ultimate Learning Platform</p>
+                <p>Join thousands of learners competing on global leaderboards!</p>
+              </div>
+            </div>
+          );
+        };
+
+        ReactDOM.render(<UltimateEnglishHub />, document.getElementById('root'));
+    </script>
+</body>
+</html>

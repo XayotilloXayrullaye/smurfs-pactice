@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Master Hub - Advanced</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/react.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/react-dom.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #378ADD;
+            --secondary: #0F6E56;
+            --accent: #D4537E;
+            --warning: #BA7517;
+            --info: #533AB7;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #1a1a1a;
+        }
+
+        input, textarea, button, select {
+            font-family: inherit;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(55, 138, 221, 0.1);
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const AdvancedEnglishHub = () => {
+          // STATE
+          const [isLoggedIn, setIsLoggedIn] = React.useState(false);
+          const [email, setEmail] = React.useState('');
+          const [password, setPassword] = React.useState('');
+          const [userName, setUserName] = React.useState('');
+          const [isSignUp, setIsSignUp] = React.useState(false);
+
+          const [currentUser, setCurrentUser] = React.useState(null);
+          const [activeTab, setActiveTab] = React.useState('dashboard');
+          const [activeCategory, setActiveCategory] = React.useState('dictation');
+          const [activeExercise, setActiveExercise] = React.useState(null);
+          const [userAnswers, setUserAnswers] = React.useState({});
+          const [showResult, setShowResult] = React.useState(false);
+
+          // STORAGE
+          const save = (key, val) => localStorage.setItem(key, JSON.stringify(val));
+          const get = (key) => {
+            const item = localStorage.getItem(key);
+            return item ? JSON.parse(item) : null;
+          };
+
+          React.useEffect(() => {
+            const user = get('currentUser');
+            if (user) {
+              setCurrentUser(user);
+              setIsLoggedIn(true);
+            }
+          }, []);
+
+          // AUTH
+          const handleLogin = () => {
+            if (!email || !password) {
+              alert('Barcha maydonlarni to\'ldiring!');
+              return;
+            }
+
+            if (isSignUp && !userName) {
+              alert('Ismingizni kiriting!');
+              return;
+            }
+
+            if (isSignUp) {
+              const users = get('users') || [];
+              if (users.some(u => u.email === email)) {
+                alert('Bu email allaqachon ro\'yxatdan o\'tgan!');
+                return;
+              }
+
+              const newUser = {
+                id: Date.now(),
+                name: userName,
+                email,
+                password,
+                level: 1,
+                xp: 0,
+                totalXp: 5000,
+                streak: 0,
+                completedExercises: 0,
+                totalHours: 0,
+                perfectScore: 0,
+                achievements: [],
+                progressHistory: [],
+                certificates: [],
+                bookmarkedExercises: []
+              };
+
+              users.push(newUser);
+              save('users', users);
+              setCurrentUser(newUser);
+              save('currentUser', newUser);
+            } else {
+              const users = get('users') || [];
+              const user = users.find(u => u.email === email && u.password === password);
+              if (!user) {
+                alert('Noto\'g\'ri ma\'lumotlar!');
+                return;
+              }
+              setCurrentUser(user);
+              save('currentUser', user);
+            }
+
+            setIsLoggedIn(true);
+            setEmail('');
+            setPassword('');
+            setUserName('');
+          };
+
+          const handleLogout = () => {
+            setIsLoggedIn(false);
+            setCurrentUser(null);
+            localStorage.removeItem('currentUser');
+          };
+
+          // EXERCISES DATA
+          const exercises = {
+            dictation: [
+              { id: 'd1', title: 'Greeting', difficulty: 'Beginner', band: 5.0, text: 'Hello, how are you today?' },
+              { id: 'd2', title: 'Introduction', difficulty: 'Beginner', band: 5.0, text: 'My name is John. I am from London.' },
+              { id: 'd3', title: 'Technology', difficulty: 'Intermediate', band: 6.5, text: 'Technology has revolutionized communication globally.' },
+              { id: 'd4', title: 'Climate Change', difficulty: 'Intermediate', band: 6.5, text: 'Climate scientists report unprecedented ocean temperatures.' },
+              { id: 'd5', title: 'Quantum Computing', difficulty: 'Advanced', band: 7.5, text: 'Quantum computing represents revolutionary technological advancement.' },
+              { id: 'd6', title: 'AI Future', difficulty: 'Advanced', band: 7.5, text: 'Artificial intelligence will transform society fundamentally.' },
+              { id: 'd7', title: 'Space Exploration', difficulty: 'Advanced', band: 7.5, text: 'Mars missions represent humanity\'s ultimate ambitions.' },
+              { id: 'd8', title: 'Ocean Life', difficulty: 'Intermediate', band: 6.5, text: 'Marine ecosystems support incredible biodiversity.' },
+              { id: 'd9', title: 'Urban Farming', difficulty: 'Beginner', band: 5.0, text: 'Cities grow food on rooftops now.' },
+              { id: 'd10', title: 'Remote Work', difficulty: 'Intermediate', band: 6.5, text: 'Remote work improves work-life balance significantly.' },
+              { id: 'd11', title: 'Renewable Energy', difficulty: 'Intermediate', band: 6.5, text: 'Solar panels generate clean electricity worldwide.' },
+              { id: 'd12', title: 'Medical Innovation', difficulty: 'Intermediate', band: 6.5, text: 'Gene therapy treats previously incurable diseases.' },
+              { id: 'd13', title: 'Education Online', difficulty: 'Beginner', band: 5.0, text: 'Students learn online from home comfortably.' },
+              { id: 'd14', title: 'Business Growth', difficulty: 'Intermediate', band: 6.5, text: 'Our company expanded into three new markets.' },
+              { id: 'd15', title: 'Cybersecurity', difficulty: 'Advanced', band: 7.5, text: 'Cyberattacks threaten critical infrastructure globally.' },
+              { id: 'd16', title: 'Biodiversity', difficulty: 'Advanced', band: 7.5, text: 'Species extinction accelerates at alarming rates.' },
+              { id: 'd17', title: 'Tourism Impact', difficulty: 'Intermediate', band: 6.5, text: 'Tourism drives economic growth in many nations.' },
+              { id: 'd18', title: 'Mental Health', difficulty: 'Intermediate', band: 6.5, text: 'Mental health awareness increases globally significantly.' },
+              { id: 'd19', title: 'Food Waste', difficulty: 'Beginner', band: 5.0, text: 'We waste too much food every day.' },
+              { id: 'd20', title: 'Social Media', difficulty: 'Intermediate', band: 6.5, text: 'Social media connects billions of people.' },
+            ],
+            reading: [
+              { id: 'r1', title: 'AI in Healthcare', difficulty: 'Advanced', band: 7.5, text: 'AI algorithms transform medical diagnosis. Machines identify diseases faster than humans. Patient outcomes improve significantly with AI assistance.', questions: [{ id: 'r1q1', question: 'What does AI do?', options: ['Cures diseases', 'Helps diagnosis', 'Increases costs', 'Reduces care'], correct: 1 }] },
+              { id: 'r2', title: 'Climate Solutions', difficulty: 'Intermediate', band: 6.5, text: 'Renewable energy replaces fossil fuels. Solar and wind power expand worldwide. Carbon emissions decrease with clean energy adoption.', questions: [{ id: 'r2q1', question: 'What helps climate?', options: ['Coal', 'Solar power', 'Gas', 'Oil'], correct: 1 }] },
+              { id: 'r3', title: 'Remote Work', difficulty: 'Intermediate', band: 6.5, text: 'Remote work improves productivity. Employees enjoy flexible schedules. Companies reduce office expenses significantly.', questions: [{ id: 'r3q1', question: 'Remote work benefit?', options: ['Less pay', 'Flexibility', 'More hours', 'Stress'], correct: 1 }] },
+              { id: 'r4', title: 'Ocean Health', difficulty: 'Intermediate', band: 6.5, text: 'Oceans cover seventy percent of Earth. Pollution threatens marine life daily. Conservation efforts protect fish populations.', questions: [{ id: 'r4q1', question: 'What threatens oceans?', options: ['Fish', 'Water', 'Pollution', 'Waves'], correct: 2 }] },
+              { id: 'r5', title: 'Urban Gardens', difficulty: 'Beginner', band: 5.5, text: 'Cities grow vegetables on rooftops. Urban farming produces fresh food. Communities benefit from local agriculture.', questions: [{ id: 'r5q1', question: 'Where is food grown?', options: ['Underground', 'Rooftops', 'Air', 'Water'], correct: 1 }] },
+            ],
+            speaking: [
+              { id: 's1', title: 'Self Introduction', difficulty: 'Beginner', band: 5.5, prompt: 'Introduce yourself in 1-2 minutes', tips: ['Name and place', 'Your job', 'Hobbies'] },
+              { id: 's2', title: 'Describe a Place', difficulty: 'Intermediate', band: 6.5, prompt: 'Describe your favorite place', tips: ['Location', 'Details', 'Why you like it'] },
+              { id: 's3', title: 'Opinion on Tech', difficulty: 'Advanced', band: 7.5, prompt: 'Technology impact on society', tips: ['Arguments', 'Examples', 'Conclusion'] },
+              { id: 's4', title: 'Dream Job', difficulty: 'Intermediate', band: 6.5, prompt: 'Talk about ideal career', tips: ['Job type', 'Responsibilities', 'Why interested'] },
+              { id: 's5', title: 'Travel Story', difficulty: 'Intermediate', band: 6.5, prompt: 'Memorable trip experience', tips: ['Where', 'What happened', 'Feelings'] },
+            ],
+            writing: [
+              { id: 'w1', title: 'Formal Email', difficulty: 'Intermediate', band: 6.0, prompt: 'Write to manager about project' },
+              { id: 'w2', title: 'Complaint Letter', difficulty: 'Advanced', band: 7.0, prompt: 'Complain about poor service' },
+              { id: 'w3', title: 'Essay', difficulty: 'Advanced', band: 7.5, prompt: 'Write about technology impact' },
+              { id: 'w4', title: 'Email Friend', difficulty: 'Beginner', band: 5.5, prompt: 'Email about weekend plans' },
+              { id: 'w5', title: 'Report', difficulty: 'Advanced', band: 7.5, prompt: 'Business quarterly report' },
+            ],
+            vocabulary: [
+              { id: 'v1', title: 'Business Words', difficulty: 'Intermediate', band: 6.5, questions: [{ id: 'v1q1', question: 'Revenue means?', options: ['Cost', 'Income', 'Loss', 'Debt'], correct: 1 }] },
+              { id: 'v2', title: 'Academic Words', difficulty: 'Advanced', band: 7.5, questions: [{ id: 'v2q1', question: 'Ephemeral?', options: ['Permanent', 'Temporary', 'Ancient', 'Modern'], correct: 1 }] },
+              { id: 'v3', title: 'Daily Words', difficulty: 'Beginner', band: 5.5, questions: [{ id: 'v3q1', question: 'Hello is?', options: ['Goodbye', 'Greeting', 'Thanks', 'Sorry'], correct: 1 }] },
+              { id: 'v4', title: 'Advanced Vocab', difficulty: 'Advanced', band: 7.5, questions: [{ id: 'v4q1', question: 'Serendipity?', options: ['Luck', 'Plan', 'Work', 'Study'], correct: 0 }] },
+              { id: 'v5', title: 'Tech Words', difficulty: 'Intermediate', band: 6.5, questions: [{ id: 'v5q1', question: 'Algorithm?', options: ['Music', 'Steps', 'Food', 'Sport'], correct: 1 }] },
+            ],
+            grammar: [
+              { id: 'g1', title: 'Past Tense', difficulty: 'Beginner', band: 5.5, questions: [{ id: 'g1q1', question: 'He ___ yesterday', options: ['go', 'goes', 'went', 'going'], correct: 2 }] },
+              { id: 'g2', title: 'Conditionals', difficulty: 'Advanced', band: 7.5, questions: [{ id: 'g2q1', question: 'If I studied, I ___', options: ['would pass', 'passed', 'passing', 'will pass'], correct: 0 }] },
+              { id: 'g3', title: 'Present Perfect', difficulty: 'Intermediate', band: 6.5, questions: [{ id: 'g3q1', question: 'I ___ here 5 years', options: ['am', 'have been', 'was', 'being'], correct: 1 }] },
+              { id: 'g4', title: 'Passive Voice', difficulty: 'Advanced', band: 7.5, questions: [{ id: 'g4q1', question: 'The book ___ written', options: ['is', 'was', 'were', 'being'], correct: 1 }] },
+              { id: 'g5', title: 'Modal Verbs', difficulty: 'Intermediate', band: 6.5, questions: [{ id: 'g5q1', question: 'You ___ study hard', options: ['must', 'musts', 'musting', 'mustly'], correct: 0 }] },
+            ]
+          };
+
+          const updateProgress = (xpEarned) => {
+            const updated = { ...currentUser };
+            updated.xp += xpEarned;
+            updated.completedExercises += 1;
+
+            while (updated.xp >= updated.totalXp) {
+              updated.xp -= updated.totalXp;
+              updated.level += 1;
+              updated.totalXp = Math.round(updated.totalXp * 1.15);
+            }
+
+            if (!updated.progressHistory) updated.progressHistory = [];
+            updated.progressHistory.push({
+              date: new Date().toLocaleDateString(),
+              xp: xpEarned,
+              category: activeCategory
+            });
+
+            setCurrentUser(updated);
+            save('currentUser', updated);
+
+            const users = get('users') || [];
+            const idx = users.findIndex(u => u.id === updated.id);
+            if (idx !== -1) {
+              users[idx] = updated;
+              save('users', users);
+            }
+          };
+
+          const handleSubmit = () => {
+            const xpEarned = Math.round(activeExercise.band * 10 * 0.75);
+            updateProgress(xpEarned);
+            setShowResult(true);
+          };
+
+          const filteredExercises = exercises[activeCategory]?.filter(ex => 
+            ex.title.toLowerCase().includes('')
+          ) || [];
+
+          // LOGIN
+          if (!isLoggedIn) {
+            return (
+              <div style={{
+                minHeight: '100vh',
+                background: 'linear-gradient(135deg, #378ADD 0%, #0F6E56 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '20px'
+              }}>
+                <div style={{
+                  background: 'white',
+                  borderRadius: '12px',
+                  padding: '2.5rem',
+                  width: '100%',
+                  maxWidth: '420px',
+                  boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+                }}>
+                  <h1 style={{ textAlign: 'center', fontSize: '32px', marginBottom: '0.5rem', color: '#378ADD', fontWeight: 'bold' }}>
+                    📚 English Master Hub
+                  </h1>
+                  <p style={{ textAlign: 'center', color: '#666', marginBottom: '2rem', fontSize: '15px' }}>
+                    100+ Mashqlar • 6 Kategoriya
+                  </p>
+
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    {isSignUp && (
+                      <input
+                        type="text"
+                        placeholder="Ismingiz"
+                        value={userName}
+                        onChange={(e) => setUserName(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          borderRadius: '8px',
+                          border: '1px solid #ddd',
+                          marginBottom: '12px',
+                          fontSize: '14px',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+                    <input
+                      type="email"
+                      placeholder="Email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: '8px',
+                        border: '1px solid #ddd',
+                        marginBottom: '12px',
+                        fontSize: '14px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                    <input
+                      type="password"
+                      placeholder="Parol"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: '8px',
+                        border: '1px solid #ddd',
+                        marginBottom: '16px',
+                        fontSize: '14px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    onClick={handleLogin}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      background: '#378ADD',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontSize: '15px',
+                      fontWeight: 'bold',
+                      cursor: 'pointer',
+                      marginBottom: '12px'
+                    }}
+                  >
+                    {isSignUp ? 'Hisob Ochish' : 'Kirish'}
+                  </button>
+
+                  <button
+                    onClick={() => setIsSignUp(!isSignUp)}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      background: 'transparent',
+                      color: '#378ADD',
+                      border: '2px solid #378ADD',
+                      borderRadius: '8px',
+                      fontSize: '15px',
+                      fontWeight: 'bold',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {isSignUp ? 'Hisobim bor' : 'Yangi hisob'}
+                  </button>
+
+                  <div style={{
+                    marginTop: '2rem',
+                    padding: '1rem',
+                    background: '#f0f7ff',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    color: '#555',
+                    lineHeight: '1.6'
+                  }}>
+                    <strong>✨ Features:</strong><br/>
+                    ✓ 100+ Mashq<br/>
+                    ✓ 6 Kategoriya<br/>
+                    ✓ Analytics<br/>
+                    ✓ Daily Challenges<br/>
+                    ✓ Sertifikatlar
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          // MAIN APP
+          return (
+            <div style={{ fontFamily: 'system-ui', minHeight: '100vh', background: '#f5f5f5' }}>
+              {/* HEADER */}
+              <div style={{ background: 'white', borderBottom: '1px solid #ddd', padding: '1rem 1.5rem', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h1 style={{ margin: 0, fontSize: '24px', color: '#378ADD', fontWeight: 'bold' }}>📚 English Master</h1>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                    <div style={{
+                      width: '60px',
+                      height: '60px',
+                      borderRadius: '50%',
+                      background: 'linear-gradient(135deg, #378ADD, #0F6E56)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'white',
+                      fontWeight: 'bold'
+                    }}>
+                      <div style={{ fontSize: '20px' }}>{currentUser.level}</div>
+                      <div style={{ fontSize: '10px' }}>Level</div>
+                    </div>
+                    <div>
+                      <p style={{ margin: '0 0 4px 0', fontWeight: 'bold', fontSize: '15px' }}>{currentUser.name}</p>
+                      <p style={{ margin: 0, fontSize: '13px', color: '#666' }}>{currentUser.completedExercises} mashq</p>
+                    </div>
+                    <button onClick={handleLogout} style={{
+                      padding: '8px 16px',
+                      background: '#f0f0f0',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                      fontWeight: 'bold'
+                    }}>
+                      Chiqish
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* PROGRESS */}
+              <div style={{ background: 'white', padding: '1rem 1.5rem', borderBottom: '1px solid #ddd' }}>
+                <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontSize: '13px', fontWeight: 'bold' }}>
+                    <span>XP Progress</span>
+                    <span>{currentUser.xp}/{currentUser.totalXp}</span>
+                  </div>
+                  <div style={{ width: '100%', height: '10px', background: '#eee', borderRadius: '5px', overflow: 'hidden' }}>
+                    <div style={{ width: `${Math.round((currentUser.xp / currentUser.totalXp) * 100)}%`, height: '100%', background: 'linear-gradient(90deg, #378ADD, #0F6E56)' }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* TABS */}
+              <div style={{ background: 'white', borderBottom: '1px solid #ddd', padding: '0 1.5rem' }}>
+                <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', gap: '2rem' }}>
+                  {['dashboard', 'exercises', 'analytics', 'challenges', 'certificates'].map(tab => (
+                    <button key={tab} onClick={() => setActiveTab(tab)} style={{
+                      padding: '1rem 0',
+                      background: 'transparent',
+                      border: 'none',
+                      borderBottom: activeTab === tab ? '3px solid #378ADD' : 'none',
+                      cursor: 'pointer',
+                      fontSize: '15px',
+                      fontWeight: activeTab === tab ? 'bold' : '500',
+                      color: activeTab === tab ? '#378ADD' : '#666'
+                    }}>
+                      {tab === 'dashboard' && '📊 Dashboard'}
+                      {tab === 'exercises' && '📚 Mashqlar'}
+                      {tab === 'analytics' && '📈 Analytics'}
+                      {tab === 'challenges' && '🎯 Challenges'}
+                      {tab === 'certificates' && '🏆 Sertifikatlar'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* CONTENT */}
+              <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+                {activeTab === 'dashboard' && (
+                  <div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '2rem' }}>
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <div style={{ fontSize: '12px', color: '#666', marginBottom: '0.5rem' }}>📚 Jami Mashqlar</div>
+                        <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#378ADD' }}>{currentUser.completedExercises}</div>
+                      </div>
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <div style={{ fontSize: '12px', color: '#666', marginBottom: '0.5rem' }}>🔥 Ketma-ketlik</div>
+                        <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#D4537E' }}>{currentUser.streak}</div>
+                      </div>
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <div style={{ fontSize: '12px', color: '#666', marginBottom: '0.5rem' }}>⏱️ Soat</div>
+                        <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#0F6E56' }}>{currentUser.totalHours}</div>
+                      </div>
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <div style={{ fontSize: '12px', color: '#666', marginBottom: '0.5rem' }}>⭐ Perfect</div>
+                        <div style={{ fontSize: '32px', fontWeight: 'bold', color: '#BA7517' }}>{currentUser.perfectScore}</div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ margin: '0 0 1rem 0', fontWeight: 'bold' }}>📖 Kategoriyalar</h3>
+                        <div style={{ display: 'grid', gap: '10px' }}>
+                          {['dictation', 'reading', 'speaking', 'writing', 'vocabulary', 'grammar'].map((cat, i) => (
+                            <div key={i} onClick={() => { setActiveTab('exercises'); setActiveCategory(cat); }} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', background: '#f9f9f9', borderRadius: '8px', cursor: 'pointer' }}>
+                              <span style={{ fontWeight: '500' }}>
+                                {cat === 'dictation' && '🎧'} 
+                                {cat === 'reading' && '📖'}
+                                {cat === 'speaking' && '🗣️'}
+                                {cat === 'writing' && '✍️'}
+                                {cat === 'vocabulary' && '📚'}
+                                {cat === 'grammar' && '📝'}
+                                {' ' + cat.charAt(0).toUpperCase() + cat.slice(1)}
+                              </span>
+                              <span style={{ color: '#666' }}>{exercises[cat].length}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <h3 style={{ margin: '0 0 1rem 0', fontWeight: 'bold' }}>📅 Faoliyat</h3>
+                        {currentUser.progressHistory?.slice(-5).reverse().map((item, i) => (
+                          <div key={i} style={{ padding: '10px', borderBottom: i < 4 ? '1px solid #eee' : 'none', display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: '13px' }}>{item.category}</span>
+                            <span style={{ color: '#0F6E56', fontWeight: 'bold' }}>+{item.xp} XP</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'exercises' && (
+                  <div>
+                    <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
+                      {['dictation', 'reading', 'speaking', 'writing', 'vocabulary', 'grammar'].map(cat => (
+                        <button key={cat} onClick={() => setActiveCategory(cat)} style={{
+                          padding: '10px 20px',
+                          background: activeCategory === cat ? '#378ADD' : '#f0f0f0',
+                          color: activeCategory === cat ? 'white' : '#333',
+                          border: 'none',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          fontWeight: 'bold',
+                          fontSize: '14px'
+                        }}>
+                          {cat === 'dictation' && '🎧'}
+                          {cat === 'reading' && '📖'}
+                          {cat === 'speaking' && '🗣️'}
+                          {cat === 'writing' && '✍️'}
+                          {cat === 'vocabulary' && '📚'}
+                          {cat === 'grammar' && '📝'}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '15px' }}>
+                      {filteredExercises.map(ex => (
+                        <div key={ex.id} onClick={() => setActiveExercise(ex)} style={{
+                          background: 'white',
+                          padding: '1.5rem',
+                          borderRadius: '12px',
+                          border: '1px solid #eee',
+                          cursor: 'pointer',
+                          transition: 'all 0.3s'
+                        }} onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)'; }} onMouseLeave={(e) => { e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.05)'; }}>
+                          <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '15px', fontWeight: 'bold' }}>{ex.title}</h4>
+                          <div style={{ fontSize: '13px', color: '#666' }}>
+                            {ex.difficulty} • IELTS {ex.band}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'analytics' && (
+                  <div style={{ background: 'white', padding: '2rem', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                    <h3 style={{ margin: '0 0 1.5rem 0', fontWeight: 'bold' }}>📊 Statistika</h3>
+                    <div style={{ display: 'grid', gap: '10px' }}>
+                      {['dictation', 'reading', 'speaking', 'writing', 'vocabulary', 'grammar'].map(cat => {
+                        const count = exercises[cat]?.length || 0;
+                        return (
+                          <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <span style={{ minWidth: '100px', fontSize: '13px', fontWeight: '500', textTransform: 'capitalize' }}>{cat}</span>
+                            <div style={{ flex: 1, height: '20px', background: '#eee', borderRadius: '10px', overflow: 'hidden' }}>
+                              <div style={{ width: (count / 20 * 100) + '%', height: '100%', background: '#378ADD' }} />
+                            </div>
+                            <span style={{ fontSize: '13px', color: '#666', minWidth: '40px' }}>{count}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'challenges' && (
+                  <div style={{ display: 'grid', gap: '15px' }}>
+                    {[
+                      { id: 'c1', name: 'Dictation Challenge', xp: 100, diff: 'Intermediate' },
+                      { id: 'c2', name: 'Reading Challenge', xp: 150, diff: 'Advanced' },
+                      { id: 'c3', name: 'Vocabulary Challenge', xp: 75, diff: 'Beginner' }
+                    ].map(ch => (
+                      <div key={ch.id} style={{ background: 'white', padding: '1.5rem', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        <div>
+                          <h4 style={{ margin: '0 0 0.5rem 0', fontWeight: 'bold' }}>🎯 {ch.name}</h4>
+                          <p style={{ margin: 0, color: '#666', fontSize: '13px' }}>{ch.diff} • +{ch.xp} XP</p>
+                        </div>
+                        <button style={{
+                          padding: '10px 20px',
+                          background: '#378ADD',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          fontWeight: 'bold',
+                          fontSize: '13px'
+                        }}>
+                          Boshlash
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {activeTab === 'certificates' && (
+                  <div style={{ textAlign: 'center', padding: '3rem 1rem', background: 'white', borderRadius: '12px' }}>
+                    <div style={{ fontSize: '60px', marginBottom: '1rem' }}>🏆</div>
+                    <h2 style={{ color: '#333', marginBottom: '0.5rem' }}>Hali sertifikat yo'q</h2>
+                    <p style={{ color: '#666', marginBottom: '2rem' }}>100+ mashqni bajarib sertifikatlar iste'mol qiling</p>
+                    {currentUser.completedExercises < 10 ? (
+                      <div style={{ background: '#f0f7ff', padding: '1rem', borderRadius: '8px', display: 'inline-block' }}>
+                        <p style={{ margin: 0, color: '#378ADD', fontWeight: 'bold' }}>
+                          {10 - currentUser.completedExercises} mashqni qo'shish qoldi
+                        </p>
+                      </div>
+                    ) : (
+                      <button style={{ padding: '12px 30px', background: '#378ADD', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '15px' }}>
+                        Sertifikat Olish
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        ReactDOM.render(<AdvancedEnglishHub />, document.getElementById('root'));
+    </script>
+</body>
+</html>

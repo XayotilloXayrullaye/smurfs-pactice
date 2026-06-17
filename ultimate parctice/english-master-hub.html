@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Master Hub - Advanced</title>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/react.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/react-dom.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-serif: Georgia, serif;
+            --color-background-primary: #ffffff;
+            --color-background-secondary: #f5f5f5;
+            --color-background-tertiary: #fafafa;
+            --color-text-primary: #1a1a1a;
+            --color-text-secondary: #666;
+            --color-text-tertiary: #999;
+            --color-border-tertiary: #e0e0e0;
+            --color-border-secondary: #d0d0d0;
+            --border-radius-md: 8px;
+            --border-radius-lg: 12px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-background-primary: #1a1a1a;
+                --color-background-secondary: #2d2d2d;
+                --color-background-tertiary: #0f0f0f;
+                --color-text-primary: #ffffff;
+                --color-text-secondary: #999;
+                --color-text-tertiary: #666;
+                --color-border-tertiary: #333;
+                --color-border-secondary: #444;
+            }
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--color-background-tertiary);
+            color: var(--color-text-primary);
+            line-height: 1.6;
+        }
+
+        input, textarea, button {
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Import the component (inline since we're using CDN)
+        const EnglishMasterHubAdvanced = () => {
+          // ====== STATE ======
+          const [isLoggedIn, setIsLoggedIn] = React.useState(false);
+          const [showLoginModal, setShowLoginModal] = React.useState(false);
+          const [email, setEmail] = React.useState('');
+          const [password, setPassword] = React.useState('');
+          const [userName, setUserName] = React.useState('');
+          const [isSignUp, setIsSignUp] = React.useState(false);
+
+          const [currentUser, setCurrentUser] = React.useState(null);
+          const [activeCategory, setActiveCategory] = React.useState('dictation');
+          const [activeExercise, setActiveExercise] = React.useState(null);
+          const [userAnswers, setUserAnswers] = React.useState({});
+          const [showResult, setShowResult] = React.useState(false);
+
+          // ====== LOCAL STORAGE FUNCTIONS ======
+          const saveToLocalStorage = (key, value) => {
+            localStorage.setItem(key, JSON.stringify(value));
+          };
+
+          const getFromLocalStorage = (key) => {
+            const item = localStorage.getItem(key);
+            return item ? JSON.parse(item) : null;
+          };
+
+          // ====== INIT LOAD ======
+          React.useEffect(() => {
+            const savedUser = getFromLocalStorage('currentUser');
+            if (savedUser) {
+              setCurrentUser(savedUser);
+              setIsLoggedIn(true);
+            }
+          }, []);
+
+          // ====== AUTHENTICATION ======
+          const handleLogin = () => {
+            if (!email || !password) {
+              alert('Please fill all fields!');
+              return;
+            }
+
+            if (isSignUp && !userName) {
+              alert('Please enter your name!');
+              return;
+            }
+
+            if (isSignUp) {
+              const users = getFromLocalStorage('users') || [];
+              const userExists = users.some(u => u.email === email);
+              if (userExists) {
+                alert('Email already registered!');
+                return;
+              }
+
+              const newUser = {
+                id: Date.now(),
+                name: userName,
+                email,
+                password,
+                level: 1,
+                xp: 0,
+                totalXp: 5000,
+                streak: 0,
+                completedExercises: 0,
+                totalHours: 0,
+                lastLogin: new Date().toISOString(),
+                progress: {}
+              };
+
+              users.push(newUser);
+              saveToLocalStorage('users', users);
+              setCurrentUser(newUser);
+              saveToLocalStorage('currentUser', newUser);
+            } else {
+              const users = getFromLocalStorage('users') || [];
+              const user = users.find(u => u.email === email && u.password === password);
+              if (!user) {
+                alert('Invalid credentials!');
+                return;
+              }
+              setCurrentUser(user);
+              saveToLocalStorage('currentUser', user);
+            }
+
+            setIsLoggedIn(true);
+            setShowLoginModal(false);
+            setEmail('');
+            setPassword('');
+            setUserName('');
+          };
+
+          const handleLogout = () => {
+            setIsLoggedIn(false);
+            setCurrentUser(null);
+            localStorage.removeItem('currentUser');
+            setActiveCategory('dictation');
+            setActiveExercise(null);
+          };
+
+          // ====== EXERCISE DATA ======
+          const exercises = {
+            dictation: [
+              {
+                id: 'dict-1',
+                title: 'Technology and Communication',
+                difficulty: 'Intermediate',
+                duration: '2:30',
+                band: 6.5,
+                text: 'Technology has revolutionized the way we communicate. From instant messaging to video conferencing, innovations have made real-time interaction possible across the globe regardless of geographical boundaries.',
+                instructions: 'Listen to the audio and type exactly what you hear'
+              },
+              {
+                id: 'dict-2',
+                title: 'Climate Change Facts',
+                difficulty: 'Advanced',
+                duration: '3:00',
+                band: 7.5,
+                text: 'Climate scientists have published new research indicating that ocean temperatures are rising at an unprecedented rate, affecting marine ecosystems worldwide.',
+                instructions: 'Type the complete sentence you hear'
+              },
+              {
+                id: 'dict-3',
+                title: 'Business Meeting',
+                difficulty: 'Intermediate',
+                duration: '2:45',
+                band: 6.0,
+                text: 'Our quarterly earnings report demonstrates significant growth in emerging markets, particularly in Southeast Asia where consumer demand has exceeded projections.',
+                instructions: 'Write down what you hear from the business presentation'
+              }
+            ],
+            reading: [
+              {
+                id: 'read-1',
+                title: 'Artificial Intelligence in Healthcare',
+                difficulty: 'Advanced',
+                band: 7.5,
+                text: 'Artificial intelligence is transforming the healthcare industry at an unprecedented pace. From diagnostic imaging to personalized treatment plans, AI algorithms are helping doctors make more accurate decisions. Machine learning models trained on millions of medical records can now identify patterns that human experts might miss. The technology is also being used to develop new medicines and predict disease outbreaks. However, there are concerns about privacy and the need for proper regulation.',
+                questions: [
+                  {
+                    id: 'read-1-q1',
+                    question: 'What is the main topic of the passage?',
+                    options: ['AI in healthcare', 'Machine learning basics', 'Medical diagnosis', 'New medicines'],
+                    correct: 0,
+                    explanation: 'The passage focuses on how AI is transforming healthcare'
+                  },
+                  {
+                    id: 'read-1-q2',
+                    question: 'Which of the following is NOT mentioned as an AI application?',
+                    options: ['Diagnostic imaging', 'Patient recruitment', 'Medicine development', 'Disease prediction'],
+                    correct: 1,
+                    explanation: 'Patient recruitment is not mentioned in the passage'
+                  }
+                ]
+              },
+              {
+                id: 'read-2',
+                title: 'Sustainable Fashion',
+                difficulty: 'Intermediate',
+                band: 6.5,
+                text: 'The fashion industry is undergoing a significant transformation as consumers increasingly demand sustainable products. Brands are adopting eco-friendly materials and ethical manufacturing practices. This shift benefits the environment and appeals to conscious consumers who are willing to pay premium prices for sustainable clothing.',
+                questions: [
+                  {
+                    id: 'read-2-q1',
+                    question: 'What is driving the change in the fashion industry?',
+                    options: ['Government regulations', 'Consumer demand', 'Competitor pressure', 'Technology'],
+                    correct: 1,
+                    explanation: 'The passage states consumers are demanding sustainable products'
+                  },
+                  {
+                    id: 'read-2-q2',
+                    question: 'True or False: Consumers are unwilling to pay more for sustainable fashion',
+                    options: ['True', 'False'],
+                    correct: 1,
+                    explanation: 'The passage says they are willing to pay premium prices'
+                  }
+                ]
+              }
+            ],
+            speaking: [
+              {
+                id: 'speak-1',
+                title: 'Introduce Yourself',
+                difficulty: 'Beginner',
+                band: 5.5,
+                instructions: 'Speak for 1-2 minutes about yourself',
+                prompt: 'Tell us about yourself - your name, where you\'re from, what you do, and your hobbies.',
+                tips: ['Use present tense verbs', 'Speak clearly and naturally', 'Pause for emphasis']
+              },
+              {
+                id: 'speak-2',
+                title: 'Describe a Place',
+                difficulty: 'Intermediate',
+                band: 6.5,
+                instructions: 'Describe a place you know well',
+                prompt: 'Describe a place you have visited that you found interesting. Include details about what you saw and why you enjoyed it.',
+                tips: ['Use descriptive adjectives', 'Organize your thoughts clearly', 'Use past tense appropriately']
+              },
+              {
+                id: 'speak-3',
+                title: 'Opinion Discussion',
+                difficulty: 'Advanced',
+                band: 7.5,
+                instructions: 'Discuss your opinion on a topic',
+                prompt: 'What do you think about remote work? Discuss both advantages and disadvantages.',
+                tips: ['Present balanced arguments', 'Use linking words', 'Support opinions with examples']
+              }
+            ],
+            writing: [
+              {
+                id: 'write-1',
+                title: 'Informal Email',
+                difficulty: 'Intermediate',
+                band: 6.0,
+                instructions: 'Write an informal email (150-200 words)',
+                prompt: 'Write an email to a friend describing your weekend plans.',
+                rubric: ['Greeting and closing', 'Clear organization', 'Natural language', 'Appropriate tone']
+              },
+              {
+                id: 'write-2',
+                title: 'Formal Letter',
+                difficulty: 'Advanced',
+                band: 7.0,
+                instructions: 'Write a formal letter (200-250 words)',
+                prompt: 'Write a letter of complaint to a hotel about poor service you received.',
+                rubric: ['Proper format', 'Clear complaint statement', 'Persuasive language', 'Polite tone']
+              },
+              {
+                id: 'write-3',
+                title: 'Essay Writing',
+                difficulty: 'Advanced',
+                band: 7.5,
+                instructions: 'Write an essay (300-400 words)',
+                prompt: 'Should plastic bags be banned? Discuss both advantages and disadvantages.',
+                rubric: ['Clear thesis', 'Organized paragraphs', 'Relevant examples', 'Logical conclusion']
+              }
+            ],
+            vocabulary: [
+              {
+                id: 'vocab-1',
+                title: 'Business Vocabulary',
+                difficulty: 'Intermediate',
+                band: 6.5,
+                questions: [
+                  {
+                    id: 'vocab-1-q1',
+                    question: 'What does "revenue" mean?',
+                    options: ['Total income', 'Total expenses', 'Profit margin', 'Market share'],
+                    correct: 0,
+                    explanation: 'Revenue is the total income generated by sales'
+                  },
+                  {
+                    id: 'vocab-1-q2',
+                    question: 'Choose the word closest in meaning to "procrastinate"',
+                    options: ['To delay', 'To plan ahead', 'To complete', 'To analyze'],
+                    correct: 0,
+                    explanation: 'Procrastinate means to delay or postpone'
+                  }
+                ]
+              },
+              {
+                id: 'vocab-2',
+                title: 'Academic Vocabulary',
+                difficulty: 'Advanced',
+                band: 7.5,
+                questions: [
+                  {
+                    id: 'vocab-2-q1',
+                    question: 'What does "ambiguous" mean?',
+                    options: ['Having two possible meanings', 'Very clear', 'Confusing person', 'Difficult task'],
+                    correct: 0,
+                    explanation: 'Ambiguous means having more than one possible meaning'
+                  },
+                  {
+                    id: 'vocab-2-q2',
+                    question: 'Which word is a synonym for "ephemeral"?',
+                    options: ['Permanent', 'Temporary', 'Eternal', 'Ancient'],
+                    correct: 1,
+                    explanation: 'Ephemeral means lasting a very short time'
+                  }
+                ]
+              }
+            ],
+            grammar: [
+              {
+                id: 'gram-1',
+                title: 'Tenses in English',
+                difficulty: 'Intermediate',
+                band: 6.0,
+                questions: [
+                  {
+                    id: 'gram-1-q1',
+                    question: 'Choose the correct sentence:',
+                    options: ['She goes to school yesterday', 'She went to school yesterday', 'She will go to school yesterday', 'She is going to school yesterday'],
+                    correct: 1,
+                    explanation: 'Past tense "went" is correct with "yesterday"'
+                  },
+                  {
+                    id: 'gram-1-q2',
+                    question: 'Complete: "If I had studied harder, I _____ the exam."',
+                    options: ['would pass', 'would have passed', 'will pass', 'passed'],
+                    correct: 1,
+                    explanation: 'Past conditional requires "would have passed"'
+                  }
+                ]
+              },
+              {
+                id: 'gram-2',
+                title: 'Advanced Grammar',
+                difficulty: 'Advanced',
+                band: 7.5,
+                questions: [
+                  {
+                    id: 'gram-2-q1',
+                    question: 'Identify the error: "Despite of the rain, he went out."',
+                    options: ['No error', '"Despite of" should be "Despite"', '"the rain" is incorrect', '"he went" is wrong'],
+                    correct: 1,
+                    explanation: 'It should be "Despite the rain" not "Despite of"'
+                  },
+                  {
+                    id: 'gram-2-q2',
+                    question: 'Choose the sentence with correct relative clause:',
+                    options: ['The book which I read it yesterday', 'The book which I read yesterday', 'The book that I read yesterday it', 'The book I read yesterday that'],
+                    correct: 1,
+                    explanation: 'Option B is grammatically correct'
+                  }
+                ]
+              }
+            ]
+          };
+
+          // ====== CALCULATE GRADE ======
+          const calculateGrade = (answers, type) => {
+            let correct = 0;
+            const currentExercises = exercises[type];
+            const current = currentExercises.find(e => e.id === activeExercise.id);
+
+            if (type === 'reading' || type === 'vocabulary' || type === 'grammar') {
+              current.questions.forEach((q, idx) => {
+                if (answers[q.id] === q.correct) correct++;
+              });
+              return {
+                correct,
+                total: current.questions.length,
+                percentage: Math.round((correct / current.questions.length) * 100)
+              };
+            }
+            return { correct: 0, total: 0, percentage: 0 };
+          };
+
+          // ====== UPDATE USER PROGRESS ======
+          const updateUserProgress = (xpEarned) => {
+            const updated = { ...currentUser };
+            updated.xp += xpEarned;
+            updated.completedExercises += 1;
+
+            while (updated.xp >= updated.totalXp) {
+              updated.xp -= updated.totalXp;
+              updated.level += 1;
+              updated.totalXp = Math.round(updated.totalXp * 1.15);
+            }
+
+            updated.lastLogin = new Date().toISOString();
+            setCurrentUser(updated);
+            saveToLocalStorage('currentUser', updated);
+
+            const users = getFromLocalStorage('users') || [];
+            const userIndex = users.findIndex(u => u.id === updated.id);
+            users[userIndex] = updated;
+            saveToLocalStorage('users', users);
+          };
+
+          // ====== HANDLE SUBMIT ======
+          const handleSubmitExercise = () => {
+            const xpEarned = activeExercise.band * 10;
+            let accuracy = 0;
+
+            if (['reading', 'vocabulary', 'grammar'].includes(activeCategory)) {
+              const result = calculateGrade(userAnswers, activeCategory);
+              accuracy = result.percentage;
+            } else if (activeCategory === 'dictation') {
+              accuracy = 75;
+            } else {
+              accuracy = 80;
+            }
+
+            updateUserProgress(Math.round((accuracy / 100) * xpEarned));
+            setShowResult(true);
+          };
+
+          // ====== RENDER LOGIN ======
+          if (!isLoggedIn) {
+            return (
+              <div style={{
+                minHeight: '100vh',
+                background: 'linear-gradient(135deg, #378ADD 0%, #0F6E56 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '20px',
+                fontFamily: 'var(--font-sans)'
+              }}>
+                <div style={{
+                  background: 'var(--color-background-primary)',
+                  borderRadius: 'var(--border-radius-lg)',
+                  padding: '2rem',
+                  width: '100%',
+                  maxWidth: '400px',
+                  boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
+                }}>
+                  <h1 style={{ textAlign: 'center', fontSize: '28px', marginBottom: '1rem', color: '#378ADD' }}>
+                    📚 English Master Hub
+                  </h1>
+                  <p style={{ textAlign: 'center', color: 'var(--color-text-secondary)', marginBottom: '2rem' }}>
+                    Master English with IELTS Practice
+                  </p>
+
+                  <div style={{ marginBottom: '1rem' }}>
+                    {isSignUp && (
+                      <input
+                        type="text"
+                        placeholder="Your Name"
+                        value={userName}
+                        onChange={(e) => setUserName(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          borderRadius: 'var(--border-radius-md)',
+                          border: '0.5px solid var(--color-border-secondary)',
+                          marginBottom: '12px',
+                          fontSize: '14px',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+                    <input
+                      type="email"
+                      placeholder="Email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: 'var(--border-radius-md)',
+                        border: '0.5px solid var(--color-border-secondary)',
+                        marginBottom: '12px',
+                        fontSize: '14px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                    <input
+                      type="password"
+                      placeholder="Password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: 'var(--border-radius-md)',
+                        border: '0.5px solid var(--color-border-secondary)',
+                        marginBottom: '16px',
+                        fontSize: '14px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    onClick={handleLogin}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      background: '#378ADD',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: 'var(--border-radius-md)',
+                      fontSize: '14px',
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      marginBottom: '12px'
+                    }}
+                  >
+                    {isSignUp ? 'Create Account' : 'Log In'}
+                  </button>
+
+                  <button
+                    onClick={() => setIsSignUp(!isSignUp)}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      background: 'transparent',
+                      color: '#378ADD',
+                      border: '0.5px solid #378ADD',
+                      borderRadius: 'var(--border-radius-md)',
+                      fontSize: '14px',
+                      fontWeight: 500,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {isSignUp ? 'Already have account? Log In' : 'Create new account'}
+                  </button>
+
+                  <p style={{ textAlign: 'center', fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '1.5rem' }}>
+                    💡 Demo: Use any email and password to sign up!
+                  </p>
+                </div>
+              </div>
+            );
+          }
+
+          // ====== CATEGORIES ======
+          const categoryList = [
+            { id: 'dictation', name: 'Dictation', icon: '🎧', color: '#378ADD', count: exercises.dictation.length },
+            { id: 'reading', name: 'Reading', icon: '📖', color: '#0F6E56', count: exercises.reading.length },
+            { id: 'speaking', name: 'Speaking', icon: '🗣️', color: '#D4537E', count: exercises.speaking.length },
+            { id: 'writing', name: 'Writing', icon: '✍️', color: '#BA7517', count: exercises.writing.length },
+            { id: 'vocabulary', name: 'Vocabulary', icon: '📚', color: '#533AB7', count: exercises.vocabulary.length },
+            { id: 'grammar', name: 'Grammar', icon: '📝', color: '#0F6E56', count: exercises.grammar.length }
+          ];
+
+          // ====== RENDER MAIN APP ======
+          return (
+            <div style={{ fontFamily: 'var(--font-sans)', minHeight: '100vh', background: 'var(--color-background-tertiary)' }}>
+              {/* HEADER */}
+              <div style={{ background: 'white', borderBottom: '0.5px solid var(--color-border-tertiary)', padding: '1rem 1.5rem' }}>
+                <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h1 style={{ margin: 0, fontSize: '20px', color: '#378ADD' }}>📚 English Master</h1>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{
+                      width: '50px',
+                      height: '50px',
+                      borderRadius: '50%',
+                      background: `linear-gradient(135deg, #378ADD, #0F6E56)`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'white',
+                      fontWeight: 'bold',
+                      fontSize: '18px'
+                    }}>
+                      {currentUser.level}
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <p style={{ margin: '0 0 4px 0', fontWeight: 500, fontSize: '14px' }}>{currentUser.name}</p>
+                      <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-text-secondary)' }}>Level {currentUser.level}</p>
+                    </div>
+                    <button
+                      onClick={handleLogout}
+                      style={{
+                        padding: '8px 16px',
+                        background: 'transparent',
+                        border: '0.5px solid var(--color-border-secondary)',
+                        borderRadius: 'var(--border-radius-md)',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        fontWeight: 500
+                      }}
+                    >
+                      Logout
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* PROGRESS BAR */}
+              <div style={{ background: 'white', padding: '1rem 1.5rem', borderBottom: '0.5px solid var(--color-border-tertiary)' }}>
+                <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', fontSize: '13px' }}>
+                    <span>Experience Progress</span>
+                    <span style={{ fontWeight: 500 }}>{currentUser.xp}/{currentUser.totalXp} XP</span>
+                  </div>
+                  <div style={{
+                    width: '100%',
+                    height: '8px',
+                    background: 'var(--color-background-tertiary)',
+                    borderRadius: '4px',
+                    overflow: 'hidden'
+                  }}>
+                    <div style={{
+                      width: `${Math.round((currentUser.xp / currentUser.totalXp) * 100)}%`,
+                      height: '100%',
+                      background: 'linear-gradient(90deg, #378ADD, #0F6E56)',
+                      transition: 'width 0.3s ease'
+                    }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* MAIN CONTENT */}
+              <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+                {!activeExercise ? (
+                  <>
+                    {/* STATS */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '2rem' }}>
+                      <div style={{
+                        background: 'white',
+                        padding: '1.5rem',
+                        borderRadius: 'var(--border-radius-lg)',
+                        border: '0.5px solid var(--color-border-tertiary)',
+                        textAlign: 'center'
+                      }}>
+                        <div style={{ fontSize: '24px', fontWeight: 500, marginBottom: '0.5rem' }}>{currentUser.completedExercises}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Exercises Done</div>
+                      </div>
+                      <div style={{
+                        background: 'white',
+                        padding: '1.5rem',
+                        borderRadius: 'var(--border-radius-lg)',
+                        border: '0.5px solid var(--color-border-tertiary)',
+                        textAlign: 'center'
+                      }}>
+                        <div style={{ fontSize: '24px', fontWeight: 500, marginBottom: '0.5rem' }}>🔥 {currentUser.streak}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Day Streak</div>
+                      </div>
+                      <div style={{
+                        background: 'white',
+                        padding: '1.5rem',
+                        borderRadius: 'var(--border-radius-lg)',
+                        border: '0.5px solid var(--color-border-tertiary)',
+                        textAlign: 'center'
+                      }}>
+                        <div style={{ fontSize: '24px', fontWeight: 500, marginBottom: '0.5rem' }}>{currentUser.totalHours}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Total Hours</div>
+                      </div>
+                    </div>
+
+                    {/* CATEGORIES */}
+                    <h2 style={{ fontSize: '20px', fontWeight: 500, marginBottom: '1rem' }}>Select a Category</h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', marginBottom: '2rem' }}>
+                      {categoryList.map((cat) => (
+                        <div
+                          key={cat.id}
+                          onClick={() => setActiveCategory(cat.id)}
+                          style={{
+                            background: 'white',
+                            padding: '1.5rem',
+                            borderRadius: 'var(--border-radius-lg)',
+                            border: '0.5px solid var(--color-border-tertiary)',
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                            transition: 'all 0.3s ease',
+                            transform: activeCategory === cat.id ? 'scale(1.05)' : 'scale(1)',
+                            borderColor: activeCategory === cat.id ? cat.color : 'var(--color-border-tertiary)',
+                            borderWidth: activeCategory === cat.id ? '2px' : '0.5px'
+                          }}
+                        >
+                          <div style={{ fontSize: '40px', marginBottom: '0.5rem' }}>{cat.icon}</div>
+                          <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '16px', fontWeight: 500 }}>{cat.name}</h3>
+                          <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-text-secondary)' }}>{cat.count} exercises</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* EXERCISES LIST */}
+                    <h2 style={{ fontSize: '20px', fontWeight: 500, marginBottom: '1rem' }}>
+                      {categoryList.find(c => c.id === activeCategory)?.name} Exercises
+                    </h2>
+                    <div style={{ display: 'grid', gap: '12px' }}>
+                      {exercises[activeCategory].map((ex) => (
+                        <div
+                          key={ex.id}
+                          onClick={() => setActiveExercise(ex)}
+                          style={{
+                            background: 'white',
+                            padding: '1.25rem',
+                            borderRadius: 'var(--border-radius-lg)',
+                            border: '0.5px solid var(--color-border-tertiary)',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            transition: 'all 0.3s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = categoryList.find(c => c.id === activeCategory)?.color;
+                            e.currentTarget.style.background = 'var(--color-background-secondary)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = 'var(--color-border-tertiary)';
+                            e.currentTarget.style.background = 'white';
+                          }}
+                        >
+                          <div>
+                            <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '15px', fontWeight: 500 }}>{ex.title}</h4>
+                            <div style={{ display: 'flex', gap: '12px', fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                              <span>{ex.difficulty}</span>
+                              {ex.duration && <span>⏱️ {ex.duration}</span>}
+                              <span>IELTS {ex.band}</span>
+                            </div>
+                          </div>
+                          <div style={{ fontSize: '20px' }}>→</div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  // EXERCISE VIEW
+                  <div style={{ background: 'white', padding: '2rem', borderRadius: 'var(--border-radius-lg)', border: '0.5px solid var(--color-border-tertiary)' }}>
+                    <button
+                      onClick={() => {
+                        setActiveExercise(null);
+                        setUserAnswers({});
+                        setShowResult(false);
+                      }}
+                      style={{
+                        marginBottom: '1.5rem',
+                        padding: '8px 12px',
+                        background: 'transparent',
+                        border: '0.5px solid var(--color-border-tertiary)',
+                        borderRadius: 'var(--border-radius-md)',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        fontWeight: 500
+                      }}
+                    >
+                      ← Back to Categories
+                    </button>
+
+                    <h2 style={{ fontSize: '24px', fontWeight: 500, marginBottom: '1rem' }}>{activeExercise.title}</h2>
+                    <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1.5rem' }}>
+                      {activeExercise.instructions || activeExercise.prompt}
+                    </p>
+
+                    {activeCategory === 'dictation' && (
+                      <>
+                        <div style={{
+                          background: 'var(--color-background-secondary)',
+                          padding: '2rem',
+                          borderRadius: 'var(--border-radius-md)',
+                          marginBottom: '1.5rem',
+                          textAlign: 'center'
+                        }}>
+                          <button style={{
+                            fontSize: '48px',
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            padding: 0
+                          }}>
+                            ▶️
+                          </button>
+                          <p style={{ marginTop: '1rem', fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                            Click to play audio (simulated)
+                          </p>
+                        </div>
+
+                        <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                          Type what you hear:
+                        </label>
+                        <textarea
+                          value={userAnswers.dictation || ''}
+                          onChange={(e) => setUserAnswers({ dictation: e.target.value })}
+                          placeholder="Type the text you hear..."
+                          style={{
+                            width: '100%',
+                            minHeight: '120px',
+                            padding: '12px',
+                            borderRadius: 'var(--border-radius-md)',
+                            border: '0.5px solid var(--color-border-secondary)',
+                            fontSize: '14px',
+                            marginBottom: '1.5rem',
+                            boxSizing: 'border-box'
+                          }}
+                        />
+                      </>
+                    )}
+
+                    {activeCategory === 'reading' && (
+                      <>
+                        <div style={{
+                          background: 'var(--color-background-secondary)',
+                          padding: '1.5rem',
+                          borderRadius: 'var(--border-radius-md)',
+                          marginBottom: '2rem',
+                          lineHeight: '1.8'
+                        }}>
+                          <p>{activeExercise.text}</p>
+                        </div>
+
+                        {activeExercise.questions.map((q) => (
+                          <div key={q.id} style={{ marginBottom: '1.5rem' }}>
+                            <h4 style={{ margin: '0 0 1rem 0', fontSize: '14px', fontWeight: 500 }}>{q.question}</h4>
+                            <div style={{ display: 'grid', gap: '8px' }}>
+                              {q.options.map((opt, idx) => (
+                                <label
+                                  key={idx}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    padding: '12px',
+                                    borderRadius: 'var(--border-radius-md)',
+                                    border: '0.5px solid var(--color-border-tertiary)',
+                                    cursor: 'pointer',
+                                    background: userAnswers[q.id] === idx ? 'var(--color-background-secondary)' : 'white'
+                                  }}
+                                >
+                                  <input
+                                    type="radio"
+                                    name={q.id}
+                                    checked={userAnswers[q.id] === idx}
+                                    onChange={() => setUserAnswers({ ...userAnswers, [q.id]: idx })}
+                                    style={{ marginRight: '12px' }}
+                                  />
+                                  {opt}
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    )}
+
+                    {(activeCategory === 'vocabulary' || activeCategory === 'grammar') && (
+                      <>
+                        {activeExercise.questions.map((q) => (
+                          <div key={q.id} style={{ marginBottom: '2rem' }}>
+                            <h4 style={{ margin: '0 0 1rem 0', fontSize: '14px', fontWeight: 500 }}>{q.question}</h4>
+                            <div style={{ display: 'grid', gap: '8px' }}>
+                              {q.options.map((opt, idx) => (
+                                <label
+                                  key={idx}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    padding: '12px',
+                                    borderRadius: 'var(--border-radius-md)',
+                                    border: '0.5px solid var(--color-border-tertiary)',
+                                    cursor: 'pointer',
+                                    background: userAnswers[q.id] === idx ? '#E1F5EE' : 'white'
+                                  }}
+                                >
+                                  <input
+                                    type="radio"
+                                    name={q.id}
+                                    checked={userAnswers[q.id] === idx}
+                                    onChange={() => setUserAnswers({ ...userAnswers, [q.id]: idx })}
+                                    style={{ marginRight: '12px' }}
+                                  />
+                                  {opt}
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    )}
+
+                    {(activeCategory === 'speaking' || activeCategory === 'writing') && (
+                      <>
+                        <div style={{
+                          background: 'var(--color-background-secondary)',
+                          padding: '1.5rem',
+                          borderRadius: 'var(--border-radius-md)',
+                          marginBottom: '1.5rem'
+                        }}>
+                          <h4 style={{ margin: '0 0 1rem 0', fontWeight: 500 }}>Tips:</h4>
+                          <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '14px', lineHeight: '1.8' }}>
+                            {activeExercise.tips?.map((tip, idx) => (
+                              <li key={idx}>{tip}</li>
+                            ))}
+                            {activeExercise.rubric?.map((rubric, idx) => (
+                              <li key={idx}>{rubric}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem' }}>
+                          Your {activeCategory === 'speaking' ? 'Speech' : 'Writing'}:
+                        </label>
+                        <textarea
+                          value={userAnswers.response || ''}
+                          onChange={(e) => setUserAnswers({ response: e.target.value })}
+                          placeholder={`Type your ${activeCategory === 'speaking' ? 'speech transcript' : 'writing here'}...`}
+                          style={{
+                            width: '100%',
+                            minHeight: '150px',
+                            padding: '12px',
+                            borderRadius: 'var(--border-radius-md)',
+                            border: '0.5px solid var(--color-border-secondary)',
+                            fontSize: '14px',
+                            marginBottom: '1.5rem',
+                            boxSizing: 'border-box'
+                          }}
+                        />
+                      </>
+                    )}
+
+                    {!showResult ? (
+                      <button
+                        onClick={handleSubmitExercise}
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          background: '#378ADD',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: 'var(--border-radius-md)',
+                          fontSize: '14px',
+                          fontWeight: 500,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Submit & Check
+                      </button>
+                    ) : (
+                      <div style={{
+                        background: '#E1F5EE',
+                        padding: '1.5rem',
+                        borderRadius: 'var(--border-radius-md)',
+                        marginTop: '1.5rem',
+                        textAlign: 'center'
+                      }}>
+                        <h3 style={{ color: '#0F6E56', margin: '0 0 1rem 0', fontSize: '18px' }}>✓ Completed!</h3>
+                        <p style={{ margin: '0 0 0.5rem 0', color: '#0F6E56' }}>
+                          <strong>+{Math.round(activeExercise.band * 10)} XP earned</strong>
+                        </p>
+                        <button
+                          onClick={() => {
+                            setActiveExercise(null);
+                            setUserAnswers({});
+                            setShowResult(false);
+                          }}
+                          style={{
+                            marginTop: '1rem',
+                            padding: '10px 20px',
+                            background: '#0F6E56',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: 'var(--border-radius-md)',
+                            cursor: 'pointer',
+                            fontSize: '14px',
+                            fontWeight: 500
+                          }}
+                        >
+                          Continue Learning
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        ReactDOM.render(<EnglishMasterHubAdvanced />, document.getElementById('root'));
+    </script>
+</body>
+</html>
